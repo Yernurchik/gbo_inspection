@@ -1,0 +1,56 @@
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+.venv-*/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# User uploads and application data
+backend/storage/uploads/
+backend/storage/*.db
+backend/storage/*.sqlite*
+data/
+
+# Backups and dumps
+backups/
+*.dump
+*.sql
+*.sql.gz
+*.tar.gz
+*.bak
+*.backup
+*.backup-*
+
+# Node.js
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Logs
+*.log
+logs/
+
+# Local IDE and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local Docker and temporary files
+*.tmp

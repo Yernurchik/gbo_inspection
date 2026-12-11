@@ -1,118 +1,44 @@
 # GBO Inspection
 
-A full-stack inspection and registry management system built with FastAPI, Next.js, PostgreSQL, and Docker.
+A digital inspection and registry management system.
 
-## Overview
+This repository contains two related but independently structured applications.
 
-GBO Inspection is a web application for managing inspection records, branches, users, uploaded files, and monitoring information.
+## Repository structure
 
-## Tech Stack
+| Directory | Description | Technology |
+|---|---|---|
+| [gbo-project1](./gbo-project1/) | Main application with backend, frontend and Docker infrastructure | FastAPI, PostgreSQL, Next.js, Valkey, Nginx |
+| [gbo-project2](./gbo-project2/) | Separate Next.js application with Feature-Sliced Design architecture | Next.js, React, TypeScript |
 
-**Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic, PostgreSQL, Valkey.
+## Project 1 — Main application
 
-**Frontend:** Next.js, React, TypeScript, Feature-Sliced Design.
+The main application provides the backend API, database, frontend and deployment infrastructure.
 
-**Infrastructure:** Docker, Docker Compose, Nginx.
+See [gbo-project1/README.md](./gbo-project1/README.md) for setup and deployment instructions.
 
-## Features
+## Project 2 — Next.js application
 
-- Authentication and session management
-- Role-based access control
-- Branch and user management
-- Inspection record management
-- File uploads and storage
-- Monitoring information
-- Database migrations
-- Valkey-backed login rate limiting
-- CSRF protection and security headers
-- Docker-based deployment
+A separate application containing its own pages, API routes, shared components, entities, features and widgets.
 
-## Architecture
+See [gbo-project2/README.md](./gbo-project2/README.md) for details and setup instructions.
 
-The backend follows a layered architecture:
+## Requirements
 
-- Models
-- Repositories
-- Schemas
-- Services
-- Routers
+Requirements depend on the application:
 
-The frontend follows Feature-Sliced Design principles.
+- Docker and Docker Compose for the main application.
+- Node.js and npm for Next.js development.
+- Python for local backend development.
 
-## Project Structure
-
-```text
-gbo-project/
-├── backend/
-│   ├── app/
-│   ├── tests/
-│   └── alembic/
-├── frontend/
-├── nginx/
-├── scripts/
-├── compose.yaml
-├── .env.example
-├── .gitignore
-└── README.md
-```
-
-## Getting Started
-
-### Requirements
-
-- Docker
-- Docker Compose
-- Git
-- Node.js 24+ (for local frontend development and testing)
-
-### Installation
-
-```bash
-git clone https://github.com/Yernurchik/gbo_inspection.git
-cd gbo_inspection
-cp .env.example .env.docker
-```
-
-Configure your environment variables and database credentials in `.env.docker`. The PostgreSQL password must match the password in `DATABASE_URL`.
-
-Start the application:
-
-```bash
-docker compose --env-file .env.docker up -d --build
-```
-
-Open the application at:
-
-`http://localhost:8080`
-
-### Testing
-
-Backend:
-
-```bash
-cd backend
-pytest
-```
-
-Frontend:
-
-```bash
-cd frontend
-npm ci
-npm run typecheck
-npm run check:fsd
-npm test
-npm run build
-```
+Refer to each project's README for exact versions and commands.
 
 ## Security
 
-- Never commit environment files containing secrets.
-- Use strong database credentials.
-- Do not expose PostgreSQL or Valkey publicly.
-- Configure HTTPS, secure cookies, and trusted hosts before production deployment.
-- HTTPS/TLS is not included in the current Nginx configuration and must be configured separately.
+- Environment files containing secrets are not included.
+- Use the provided `.env.example` files as templates.
+- Database backups, user uploads, dependencies and build artifacts are excluded from Git.
 
 ## License
 
-No license has been selected yet.
+No license has been specified yet.
