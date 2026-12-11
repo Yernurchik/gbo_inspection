@@ -1,18 +1,39 @@
-# GBO Inspection
+# GBO Inspection — Backend
 
-A full-stack inspection and registry management system built with FastAPI, Next.js, PostgreSQL, and Docker.
+Backend and deployment infrastructure for the GBO Inspection system.
 
-## Overview
+## Architecture
 
-GBO Inspection is a web application for managing inspection records, branches, users, uploaded files, and monitoring information.
+The repository is split into two independent projects:
+
+- **Project 1 (`gbo-project1`)** — FastAPI backend, PostgreSQL, Valkey, Nginx and Docker Compose.
+- **Project 2 (`gbo-project2`)** — Next.js frontend built with React, TypeScript and Feature-Sliced Design.
+
+The frontend is built from the sibling `gbo-project2` directory by Docker Compose.
 
 ## Tech Stack
 
-**Backend:** Python, FastAPI, SQLAlchemy, Pydantic, Alembic, PostgreSQL, Valkey.
+**Backend**
+- Python
+- FastAPI
+- SQLAlchemy (async)
+- Pydantic
+- Alembic
+- PostgreSQL
+- Valkey
 
-**Frontend:** Next.js, React, TypeScript, Feature-Sliced Design.
+**Infrastructure**
+- Docker
+- Docker Compose
+- Nginx
 
-**Infrastructure:** Docker, Docker Compose, Nginx.
+**Frontend**
+- Next.js 16
+- React 19
+- TypeScript 5
+- Feature-Sliced Design
+
+Frontend source code is maintained in [`../gbo-project2`](../gbo-project2/).
 
 ## Features
 
@@ -20,14 +41,15 @@ GBO Inspection is a web application for managing inspection records, branches, u
 - Role-based access control
 - Branch and user management
 - Inspection record management
-- File uploads and storage
+- File uploads and protected file access
 - Monitoring information
 - Database migrations
 - Valkey-backed login rate limiting
 - CSRF protection and security headers
+- PostgreSQL and uploaded-file backups
 - Docker-based deployment
 
-## Architecture
+## Backend Architecture
 
 The backend follows a layered architecture:
 
@@ -37,55 +59,96 @@ The backend follows a layered architecture:
 - Services
 - Routers
 
-The frontend follows Feature-Sliced Design principles.
-
 ## Project Structure
 
 ```text
-gbo-project/
+gbo-project1/
 ├── backend/
 │   ├── app/
 │   ├── tests/
-│   └── alembic/
-├── frontend/
+│   ├── alembic/
+│   ├── storage/
+│   └── Dockerfile
 ├── nginx/
+│   └── conf.d/
 ├── scripts/
+│   └── backup.sh
 ├── compose.yaml
 ├── .env.example
-├── .gitignore
 └── README.md
+
+gbo-project2/
+├── app/
+├── src/
+├── public/
+├── tests/
+├── scripts/
+├── Dockerfile
+└── package.json
 ```
 
-## Getting Started
+## Requirements
 
-### Requirements
-
-- Docker
-- Docker Compose
+- Docker Engine
+- Docker Compose plugin
 - Git
-- Node.js 24+ (for local frontend development and testing)
+- Node.js 24+ for local frontend development
 
-### Installation
+## Installation
+
+Clone the repository:
 
 ```bash
 git clone https://github.com/Yernurchik/gbo_inspection.git
-cd gbo_inspection
+cd gbo_inspection/gbo-project1
+```
+
+Create the Docker environment file:
+
+```bash
 cp .env.example .env.docker
 ```
 
-Configure your environment variables and database credentials in `.env.docker`. The PostgreSQL password must match the password in `DATABASE_URL`.
+Configure PostgreSQL credentials and application settings in `.env.docker`.
 
-Start the application:
+The PostgreSQL password in `DATABASE_URL` must match `POSTGRES_PASSWORD`.
+
+For a new database, `ALLOW_INITIAL_SETUP=true` permits initial administrator creation. Disable it after setup.
+
+## Run with Docker Compose
+
+From `gbo-project1`:
 
 ```bash
+docker compose --env-file .env.docker config --quiet
 docker compose --env-file .env.docker up -d --build
 ```
 
-Open the application at:
+The Compose configuration builds:
 
-`http://localhost:8080`
+- `backend` from `./backend`
+- `frontend` from `../gbo-project2`
+- `db` using PostgreSQL
+- `valkey` for rate limiting
+- `nginx` as the reverse proxy
 
-### Testing
+The application is available at:
+
+```text
+http://127.0.0.1:8081
+```
+
+The host port is configured in `compose.yaml`.
+
+## API and Routing
+
+- `/api/` — requests are routed by Nginx directly to FastAPI.
+- `/` — frontend requests are routed to Next.js.
+- `/files/[id]` — protected file requests are handled by the frontend proxy and backend.
+
+The frontend uses `GBO_API_URL=http://backend:8000` inside the Docker network.
+
+## Testing
 
 Backend:
 
@@ -97,22 +160,36 @@ pytest
 Frontend:
 
 ```bash
-cd frontend
+cd ../gbo-project2
 npm ci
 npm run typecheck
 npm run check:fsd
-npm test
 npm run build
+npm test
 ```
+
+## Backups
+
+The backup script creates PostgreSQL and uploaded-file archives:
+
+```bash
+cd ~/gbo_inspection/gbo-project1
+bash scripts/backup.sh
+```
+
+Backups are stored in `gbo-project1/backups/`.
+
+The script verifies the generated backups and removes automatic backups older than 14 days.
 
 ## Security
 
-- Never commit environment files containing secrets.
-- Use strong database credentials.
+- Never commit `.env.docker` or other files containing secrets.
+- Use strong PostgreSQL credentials.
 - Do not expose PostgreSQL or Valkey publicly.
-- Configure HTTPS, secure cookies, and trusted hosts before production deployment.
-- HTTPS/TLS is not included in the current Nginx configuration and must be configured separately.
+- Configure HTTPS and secure cookies before production deployment.
+- Keep uploaded files outside the public web root.
+- Keep initial administrator setup disabled after creating the first administrator.
 
 ## License
 
-No license has been selected yet.
+No license has been specified yet.

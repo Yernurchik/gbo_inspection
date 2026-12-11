@@ -6,7 +6,6 @@ const config: NextConfig = {
   poweredByHeader: false,
   outputFileTracingRoot: process.cwd(),
   devIndicators: false,
-  serverExternalPackages: ['node:sqlite'],
 
   async headers() {
     return [

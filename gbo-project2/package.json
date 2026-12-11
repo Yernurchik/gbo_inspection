@@ -13,7 +13,6 @@
     "typecheck": "tsc --noEmit",
     "check:fsd": "node scripts/check-fsd.mjs",
     "test": "node --test tests/*.test.mjs",
-    "backup": "node scripts/backup.mjs",
     "format": "prettier --write app src scripts tests *.json *.ts *.md",
     "format:check": "prettier --check app src scripts tests *.json *.ts *.md"
   },

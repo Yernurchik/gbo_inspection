@@ -1,156 +1,109 @@
-# ГБО Реестр
+# GBO Inspection — Frontend
 
-Локальное приложение для точек инспекционного органа: оборудование, персонал, помещения, документы и ежемесячные отчёты с фотографиями.
+Frontend application for the GBO Inspection system.
 
-## Стек и запуск
+This project contains the user interface and communicates with the FastAPI backend maintained in `gbo-project1`.
 
-Next.js 16 (App Router), React 19, TypeScript 5 в строгом режиме, Node.js 24+, SQLite через `node:sqlite`. Интерфейс — React и обычный CSS. HTTP API реализован Route Handlers Next.js. Данные загружаются после проверки сессии; клиентское состояние хранится в React Context.
+## Technology stack
 
-```sh
-npm ci
-npm run build
-npm start
-```
+- Next.js 16
+- React 19
+- TypeScript 5
+- Node.js 24+
+- Feature-Sliced Design
+- CSS
 
-Открыть http://127.0.0.1:3080. По умолчанию сервер слушает только `127.0.0.1`. Самостоятельная регистрация отключена. На новой пустой базе владелец компьютера может однократно включить создание первого администратора командой `ALLOW_INITIAL_SETUP=1 npm start`. После настройки перезапустите сервер обычной командой `npm start`. На базе с существующими пользователями повторная первичная настройка запрещена. Существующие пользователи входят с прежними паролями.
+## Architecture
 
-Для разработки: `npm run dev`. Он использует тот же порт и по умолчанию ту же базу, поэтому остановите основной сервер или задайте отдельные `PORT` и `DATA_DIR`.
-
-```sh
-PORT=3081 DATA_DIR=/absolute/path/to/test-data npm run dev
-```
-
-Настройки перечислены в `.env.example`. Можно скопировать его в `.env.local`. `HOST` и `PORT` для стартового скрипта задавайте переменными окружения командной строки; остальные параметры Next.js также читает из `.env.local`. Для этой установки используется локальный доступ. Развёртывание в сети требует отдельной настройки HTTPS, адреса `APP_ORIGIN` и доступа.
-
-## Запуск в Docker
-
-Нужны Docker Engine или Docker Desktop и плагин Docker Compose. Контейнер использует Node.js 24 и [standalone-сборку Next.js](https://nextjs.org/docs/app/api-reference/config/next-config-js/output). Обычные `npm run build` и `npm start` продолжают работать.
-
-Из каталога проекта:
-
-```sh
-mkdir -p data backups
-docker compose build
-# Остановите ранее запущенный npm start / npm run dev перед следующей командой.
-docker compose up -d --wait
-```
-
-Открыть http://127.0.0.1:3080. Порт опубликован только на этом компьютере. `data/` подключается напрямую: существующая база, пользователи, PDF и фотографии доступны с прежними паролями. Пересборка образа и `docker compose down` не удаляют эту папку. Не запускайте обычный сервер и контейнер одновременно с одной базой. Для проверки на другом порту и с отдельными данными используйте отдельную копию проекта, например `GBO_PORT=3081 docker compose up -d --wait`.
-
-Сервис работает без root, по умолчанию с UID/GID `1000:1000`. На Linux с другим UID/GID задайте их в `.env` рядом с `compose.yaml`:
-
-```sh
-printf 'LOCAL_UID=%s\nLOCAL_GID=%s\n' "$(id -u)" "$(id -g)" >> .env
-```
-
-Каталоги `data/` и `backups/` создавайте своим пользователем до запуска; Compose намеренно не создаёт их от имени root. Данные, локальные `.env*`, резервные копии и `node_modules` исключены из образа через `.dockerignore`. Параметры приложения задаются в `compose.yaml`; файл `.env.local` в контейнер не копируется.
-
-На новой пустой базе включите первичную настройку только на время создания первого администратора:
-
-```sh
-ALLOW_INITIAL_SETUP=1 docker compose up -d --wait
-# Создайте первого администратора на http://127.0.0.1:3080/login, затем:
-ALLOW_INITIAL_SETUP=0 docker compose up -d --wait
-```
-
-На существующей базе этот шаг не нужен. Самостоятельная регистрация остаётся отключённой; других пользователей и администраторов создаёт действующий администратор.
-
-Обслуживание:
-
-```sh
-docker compose ps
-docker compose logs -f web
-docker compose exec web node scripts/backup.mjs
-docker compose up -d --build --wait
-docker compose down
-```
-
-Резервные копии появляются в `backups/` на компьютере. Проверка здоровья обращается к `/api/bootstrap`, проверяя работу сервера и SQLite. Восстановление описано ниже; перед ним остановите контейнер командой `docker compose down`.
-
-## Feature-Sliced Design
+The frontend is organized using Feature-Sliced Design.
 
 ```text
-app/                           маршруты и компоновка Next.js
-src/
-  _app/                        провайдеры, глобальные стили, маршрутизация API
-  _pages/                      композиция экранов
-  widgets/                     оболочка приложения, таблица, просмотр отчёта
-  features/                    пользовательские действия и сценарии
-    authentication/            вход, первичная настройка, пароль, выход
-    load-registry/             загрузка доступных реестров и React Context
-    manage-branch/             создание, редактирование и статус точки
-    manage-record/             карточки и архив
-    upload-documents/          загрузка и защищённое получение файлов
-    submit-monitoring/         отчёт, фото и актуальное место установки
-    manage-access/             пользователи и доступ
-    export-registry/           CSV из текущей выборки
-  entities/                    модели предметной области
-    session/ branch/ registry/ document/ monitoring/ audit/
-  shared/                      UI, HTTP-клиент, валидация, SQLite, конфигурация
+gbo-project2/
+├── app/          # Next.js routes, layouts and API proxy routes
+├── src/
+│   ├── _app/     # Application configuration
+│   ├── _pages/   # Page composition
+│   ├── entities/ # Business entities
+│   ├── features/ # User interactions and business features
+│   ├── shared/   # Shared utilities and UI
+│   └── widgets/  # Composite interface components
+├── public/       # Static assets
+├── scripts/      # Development and validation scripts
+├── tests/        # Frontend tests
+├── Dockerfile
+└── README.md
 ```
 
-Имена `_app` и `_pages` соответствуют [рекомендации FSD для Next.js](https://fsd.how/docs/guides/tech/with-nextjs/) и не конфликтуют со специальными каталогами фреймворка. Корневой `app/` содержит тонкие адаптеры маршрутов.
+## Backend integration
 
-Слои импортируют только нижележащие слои. Слайсы одного слоя не импортируют друг друга (исключения — инфраструктурные `shared` и `_app`). Между слайсами используются публичные API: `index.ts` / `index.tsx` и отдельные `index.server.ts`. Серверные модули помечены `server-only`. Формы получают данные и обработчики через props; страницы связывают независимые сценарии.
+The backend is maintained separately in `gbo-project1/backend`.
 
-`registry` объединяет оборудование, персонал и помещения: они имеют общий жизненный цикл карточки и общую таблицу хранения. Ссылки на помещение и точку сохраняются через идентификаторы. Прямые обращения к БД существуют только на сервере.
+The frontend communicates with the FastAPI API through HTTP requests and Next.js proxy routes.
 
-## Страницы
+Configure the backend URL using `GBO_API_URL`.
 
-- `/login` — вход. Первичная настройка доступна только при явном включении на пустой локальной базе.
-- `/dashboard` — показатели, сроки, комплектность паспортов, история действий.
-- `/branches` — точки и настройка доступа администратором.
-- `/equipment`, `/personnel`, `/rooms` — реестры, поиск, архив, CSV.
-- `/records/[id]` — карточка, документы и история мониторинга.
-- `/documents` — все доступные файлы и сроки.
-- `/monitoring` — ежемесячные отчёты с обязательными фотографиями.
-- `/access` — управление пользователями для администратора.
-- `/api/*` — операции сервера, `/files/[id]` — доступ к файлу с проверкой сессии и точки.
+For local development:
 
-## Создание пользователей
-
-Самостоятельная регистрация через интерфейс и `/api/register` запрещена. Гости не могут вызывать `/api/users`, обычные пользователи не могут создавать пользователей или управлять их доступом. Проверки выполняются на сервере, независимо от видимости кнопок.
-
-1. Войдите под существующей учётной записью администратора.
-2. Для ответственного точки: если нужной точки ещё нет, создайте её в «Точки инспекции». Для администратора точка не требуется.
-3. Откройте «Управление доступом» → «Добавить пользователя».
-4. Укажите ФИО, почту, при желании логин, начальный пароль (от 10 символов) и роль: «Ответственный точки» или «Администратор». Для ответственного также выберите точку.
-5. Передайте пользователю данные для входа самостоятельно.
-
-По умолчанию выбрана роль ответственного: он получает доступ только к своей точке. Новый администратор имеет доступ ко всем точкам, документам и управлению пользователями, включая создание других администраторов. Только действующий администратор может создать пользователя любой из этих ролей. Сервер проверяет роль и сохраняет `branch_id = NULL` для администратора. Создание администратора фиксируется в журнале действий. Существующие пользователи, пароли и данные сохраняются.
-
-## Данные и правила
-
-База — `data/registry.sqlite`, оригиналы PDF и фотографий — `data/uploads/`. Данные не сохраняются в `public/` или браузерном localStorage. API возвращает только доступную пользователю точку; администраторам доступны все точки.
-
-Схема SQLite, идентификаторы, пароли, сессии и файловое хранилище совместимы с исходной Node.js-версией. Перенос выполняется без очистки базы. Архивирование сохраняет историю. Помещение нельзя архивировать, пока в нём числится действующее оборудование.
-
-Отчёт содержит месяц, оборудование, помещение, точное место, состояние, комментарий и 1–10 фотографий. Повторный отчёт по прибору за один месяц запрещён. Старый отчёт не перезаписывает актуальное размещение. Паспорта загружаются в PDF; фотографии — JPG, PNG или WebP. Ограничения: до 10 файлов, 10 МБ на файл и 30 МБ на весь запрос.
-
-Пароли хешируются scrypt; сессия хранится в HttpOnly cookie, идентификатор сессии в базе — в хешированном виде. Изменения требуют CSRF-токена и проверки источника запроса. Доступ к файлам проверяется сервером. Демонстрационные записи помечены «ДЕМО».
-
-## Резервная копия
-
-```sh
-npm run backup
+```dotenv
+GBO_API_URL=http://127.0.0.1:8000
 ```
 
-В `backups/` создаётся согласованная копия SQLite и связанных файлов. Сессии из резервной копии удаляются. Для восстановления остановите сервер, сохраните текущую `data/` отдельно, скопируйте `registry.sqlite` и `uploads/` из копии в `data/`, запустите сервер и войдите заново. Не копируйте один файл SQLite работающего приложения без учёта WAL.
+Inside Docker Compose:
 
-## Проверки
+```dotenv
+GBO_API_URL=http://backend:8000
+```
 
-```sh
+See `.env.example` for the frontend environment template.
+
+## Local development
+
+Requirements: Node.js 24+ and npm.
+
+```bash
+npm ci
+npm run dev
+```
+
+The development server uses port `3080` by default.
+
+## Validation
+
+```bash
 npm run typecheck
 npm run check:fsd
 npm run build
 npm test
-npm run format:check
 ```
 
-`check:fsd` проверяет направления зависимостей и публичные API через AST TypeScript. Интеграционные тесты запускают собранный Next.js на временном порту и отдельной базе: запрет самостоятельной регистрации, создание пользователей обеих ролей только администратором, вход нового администратора и доступ ко всем точкам, сессии, CSRF, изоляция точек и файлов, загрузка PDF/фото, мониторинг, прямые ссылки, сохранность после перезапуска. `npm test` требует предварительной сборки.
+Run the build before tests because the proxy test starts the production Next.js server.
 
-### Вход по логину или почте
+## Docker deployment
 
-На странице входа используйте логин либо полную электронную почту и прежний пароль. Логин задаёт администратор при создании аккаунта или кнопкой «Задать логин» в «Управлении доступом», в том числе для администраторов. Логин необязателен, уникален без учёта регистра, содержит 3–32 символа: латинские буквы, цифры, точку, дефис или подчёркивание, начинается с буквы или цифры. Почта остаётся обязательной при создании аккаунта.
+Docker deployment is managed by Project 1.
 
-При первом запуске обновления SQLite автоматически добавляет nullable-поле username и уникальный индекс. Существующие аккаунты остаются без логина и продолжают входить по почте. Пароли, роли и сессии сохраняются. API входа принимает identifier; старое поле email также поддерживается.
+From the repository root:
+
+```bash
+cd gbo-project1
+docker compose --env-file .env.docker up -d --build
+```
+
+The Compose configuration builds this frontend from `../gbo-project2` and connects it to the FastAPI backend through the internal Docker network.
+
+## Responsibilities
+
+This project is responsible for:
+
+- User interface and navigation
+- Authentication interface
+- Registry and record management screens
+- Branch and user management screens
+- Documents and monitoring screens
+- Communication with the backend API
+
+Database management, authentication logic, persistence, migrations and file storage belong to Project 1.
+
+## License
+
+No license has been specified yet.
